@@ -92,7 +92,7 @@ function send(body){pending++;queue=queue.then(async()=>{
   try{const d=await call(body);pending--;if(!pending)apply(d)}
   catch(e){pending--;fail(e)}})}
 const saveSettings=()=>send({op:'saveSettings',settings:{full:S.full,half:S.half,usual:S.usual,period}});
-let lastSummary='';
+let lastSummary='',lastData='';
 /* plain-English rows for the sheet's Summary tab */
 function summary(){
  const start=D(2026,11,21),p=period||defaults();
@@ -107,7 +107,9 @@ function summary(){
  return rows}
 function apply(d){
  S.weeks=d.weeks;P=d.payments;const v=d.settings;S.full=v.full;S.half=v.half;S.usual=v.usual;period=v.period||null;
- ready=true;arm=null;$('status').textContent='';$('signin').hidden=true;
+ ready=true;
+ const snapshot=JSON.stringify(d);if(snapshot!==lastData){lastData=snapshot;arm=null} /* keep a pending confirm unless the records changed */
+$('status').textContent='';$('signin').hidden=true;
  $('full').value=S.full;$('half').value=S.half;$('usual').querySelectorAll('select').forEach((x,i)=>x.value=S.usual[i]);
  lock();render();
  const rows=summary(),text=JSON.stringify(rows);

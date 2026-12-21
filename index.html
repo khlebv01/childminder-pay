@@ -18,7 +18,7 @@ button{cursor:pointer}
 .row:last-child{border:0}.amt{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 summary{cursor:pointer;font-weight:600}
 .set{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
-.set input{width:90px}#signin input{width:220px}[hidden]{display:none!important}
+.set input{width:90px}#signin input{width:220px}[hidden]{display:none!important}#sheetlink{color:var(--acc);font-weight:600;width:100%}
 .line{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
 h2{font-size:16px;margin:0 0 8px}.big{font-size:28px;font-weight:700;color:var(--acc)}
 .primary{background:var(--acc);border-color:var(--acc);color:var(--card);font-weight:600}
@@ -71,7 +71,7 @@ h1{background:linear-gradient(90deg,#8456d8,#dc4c8c,#e08a00);-webkit-background-
 </div>
 <div class="card" id="days"></div>
 <div class="card nav"><button id="reset">Reset this week</button><button id="copy">Copy summary</button><span class="mute" id="msg"></span></div>
-<div class="card nav"><button id="share">Copy link for a second phone</button><button id="refresh">Refresh</button><button id="forget">Sign out</button></div>
+<div class="card nav"><a id="sheetlink" target="_blank" rel="noopener" hidden>📊 Open summary sheet</a><button id="share">Copy link for a second phone</button><button id="refresh">Refresh</button><button id="forget">Sign out</button></div>
 <details class="card"><summary>Rates and usual week</summary>
  <div class="set"><label for="full">Full day (€)</label><input type="number" min="0" id="full"></div>
  <div class="set"><label for="half">Half day (€)</label><input type="number" min="0" id="half"></div>
@@ -106,6 +106,7 @@ function summary(){
   rows.push({code:'TOTAL',date:'Week of '+long(w),type:'Week total',pay:c.total,paid})}
  return rows}
 function apply(d){
+ const link=$('sheetlink');link.hidden=!String(d.sheet||'').startsWith('https://docs.google.com/');if(!link.hidden)link.href=d.sheet;
  S.weeks=d.weeks;P=d.payments;const v=d.settings;S.full=v.full;S.half=v.half;S.usual=v.usual;period=v.period||null;
  ready=true;
  const snapshot=JSON.stringify(d);if(snapshot!==lastData){lastData=snapshot;arm=null} /* keep a pending confirm unless the records changed */
@@ -116,6 +117,7 @@ $('status').textContent='';$('signin').hidden=true;
  if(text!==lastSummary){lastSummary=text;send({op:'summary',rows})}}
 function fail(e){
  ready=false;lastSummary='';lock();render();
+ if(e.message==='passcode')$('sheetlink').hidden=true;
  if(e.message==='passcode'){code='';store.set('cm.code','');$('status').textContent='That passcode did not work.';$('signin').hidden=false}
  else{$('status').textContent=(e instanceof TypeError||e instanceof SyntaxError)?'Could not reach your sheet, so your last change may not be saved. Press Refresh.':e.message+' Press Refresh.'}}
 const load=()=>{if(api&&code){$('status').textContent='Loading…';send({op:'load'})}};

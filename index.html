@@ -152,7 +152,7 @@ const fmt=d=>d.toLocaleDateString('en-IE',{day:'numeric',month:'short'});
 let week=monday(new Date()),lines=[];
 const parse=v=>{const[y,m,d]=v.split('-').map(Number);return D(y,m-1,d)};
 function calc(w){const ov=S.weeks[iso(w)]||{};let total=0,worked=0;
- const days=N.map((n,i)=>{const d=add(w,i),sp=special(d.getFullYear())[iso(d)],u=S.usual[i],t=ov[i]||(sp?sp[0]:(u==='O'?'X':u)),p=pay(t,u);
+ const days=N.map((n,i)=>{const d=add(w,i),sp=special(d.getFullYear())[iso(d)],u=S.usual[i],t=sp&&sp[0]==='PUB'?'PUB':ov[i]||(sp?sp[0]:(u==='O'?'X':u)),p=pay(t,u);
   total+=p;if(t==='F'||t==='H')worked+=p;return{n,d,sp,t,p}});
  return{days,total,worked}}
 const paidIn=k=>Object.entries(P).find(([,v])=>v.weeks.some(x=>x.week===k));
@@ -184,8 +184,9 @@ function renderPay(){
 function render(){
  const key=iso(week),box=$('days'),c=calc(week);box.textContent='';lines=[];
  c.days.forEach(({n,d,sp,t,p},i)=>{
-  const row=el('div',null,'row '+t+(iso(d)===iso(new Date())?' today':'')),lab=el('div');lab.append(el('b',n),' '+fmt(d));if(sp)lab.append(el('div',sp[1],'mute'));
-  const sel=el('select');sel.setAttribute('aria-label',n+' type');sel.disabled=!ready;
+  const locked=sp&&sp[0]==='PUB';
+  const row=el('div',null,'row '+t+(iso(d)===iso(new Date())?' today':'')),lab=el('div');lab.append(el('b',n),' '+fmt(d));if(sp)lab.append(el('div',(locked?'🔒 ':'')+sp[1],'mute'));
+  const sel=el('select');sel.setAttribute('aria-label',n+' type');sel.disabled=!ready||locked;
   for(const k in TYPES)sel.add(new Option(TYPES[k],k,false,k===t));
   sel.onchange=()=>{(S.weeks[key]=S.weeks[key]||{})[i]=sel.value;arm=null;send({op:'saveDay',week:key,day:i,type:sel.value});render();$('days').querySelectorAll('select')[i].focus()};
   row.append(lab,sel,el('div',eur(p),'amt'));box.append(row);

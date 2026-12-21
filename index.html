@@ -92,13 +92,28 @@ function send(body){pending++;queue=queue.then(async()=>{
   try{const d=await call(body);pending--;if(!pending)apply(d)}
   catch(e){pending--;fail(e)}})}
 const saveSettings=()=>send({op:'saveSettings',settings:{full:S.full,half:S.half,usual:S.usual,period}});
+let lastSummary='';
+/* plain-English rows for the sheet's Summary tab */
+function summary(){
+ const start=D(2026,11,21),p=period||defaults();
+ const last=[iso(monday(new Date())),iso(add(parse(p.from),7*(p.count-1))),...Object.keys(S.weeks),...Object.values(P).flatMap(v=>v.weeks.map(x=>x.week))].sort().pop();
+ const long=d=>d.toLocaleDateString('en-IE',{weekday:'short',day:'numeric',month:'short',year:'numeric'}),rows=[];
+ for(let w=start;iso(w)<=last;w=add(w,7)){
+  const c=calc(w),hit=paidIn(iso(w));
+  c.days.forEach(x=>rows.push({code:x.t,date:long(x.d),type:TYPES[x.t]+(x.sp?' ('+x.sp[1]+')':''),pay:x.p,paid:''}));
+  let paid='Not yet';
+  if(hit){const amount=hit[1].weeks.find(x=>x.week===iso(w)).amount;paid='Paid '+eur(amount)+' on '+long(parse(hit[1].paidOn))}
+  rows.push({code:'TOTAL',date:'Week of '+long(w),type:'Week total',pay:c.total,paid})}
+ return rows}
 function apply(d){
  S.weeks=d.weeks;P=d.payments;const v=d.settings;S.full=v.full;S.half=v.half;S.usual=v.usual;period=v.period||null;
  ready=true;arm=null;$('status').textContent='';$('signin').hidden=true;
  $('full').value=S.full;$('half').value=S.half;$('usual').querySelectorAll('select').forEach((x,i)=>x.value=S.usual[i]);
- lock();render()}
+ lock();render();
+ const rows=summary(),text=JSON.stringify(rows);
+ if(text!==lastSummary){lastSummary=text;send({op:'summary',rows})}}
 function fail(e){
- ready=false;lock();render();
+ ready=false;lastSummary='';lock();render();
  if(e.message==='passcode'){code='';store.set('cm.code','');$('status').textContent='That passcode did not work.';$('signin').hidden=false}
  else{$('status').textContent=(e instanceof TypeError||e instanceof SyntaxError)?'Could not reach your sheet, so your last change may not be saved. Press Refresh.':e.message+' Press Refresh.'}}
 const load=()=>{if(api&&code){$('status').textContent='Loading…';send({op:'load'})}};

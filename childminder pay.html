@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-title" content="Childminder pay">
+<meta name="theme-color" content="#176b4d">
+<title>Childminder pay</title>
+<style>
+:root{--bg:#f5f6f4;--card:#fff;--ink:#1d2420;--mute:#66706a;--line:#dde2de;--acc:#1f6f54}
+@media (prefers-color-scheme:dark){:root{--bg:#141816;--card:#1e2421;--ink:#e8ede9;--mute:#9aa59f;--line:#333b36;--acc:#5cc39c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif;padding:16px}
+main{max-width:640px;margin:auto}h1{font-size:20px;margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.total{font-size:44px;font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums}
+.mute{color:var(--mute);font-size:13px}
+.nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button,select,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;max-width:100%}
+button{cursor:pointer}
+.row{display:grid;grid-template-columns:92px 1fr 62px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}.amt{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+summary{cursor:pointer;font-weight:600}
+.set{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.set input{width:90px}#signin input{width:220px}[hidden]{display:none!important}
+.line{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+h2{font-size:16px;margin:0 0 8px}.big{font-size:28px;font-weight:700;color:var(--acc)}
+.primary{background:var(--acc);border-color:var(--acc);color:var(--card);font-weight:600}
+button:disabled,select:disabled{opacity:.5;cursor:default}
+.F{--c:#1f9d62}.H{--c:#12a5a5}.PUB{--c:#8456d8}.CO{--c:#e08a00}.US{--c:#2f7de1}.HER{--c:#dc4c8c}.X{--c:#8a938e}
+h1{background:linear-gradient(90deg,#8456d8,#dc4c8c,#e08a00);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:26px}
+.hero{background:linear-gradient(135deg,#176b4d,#1d5fa8);color:#fff;border:0}
+.hero .big{color:#fff;font-size:46px}.hero .mute{color:#e3efea}.hero .line{border-color:#ffffff40}
+.hero .line button{background:#ffffff1f;color:#fff;border-color:#ffffff55}
+.hero .primary{background:#ffd45c;border-color:#ffd45c;color:#3a2a00}
+#days .row{background:color-mix(in srgb,var(--c) 14%,transparent);border:0;border-left:6px solid var(--c);border-radius:8px;padding:8px;margin-bottom:6px;grid-template-columns:96px 1fr 44px}
+#days .row:last-child{margin:0}#days .row.today{outline:2px solid var(--c)}
+#days .amt{color:var(--ink);font-size:17px}
+.strip{display:flex;gap:4px;margin-top:10px}
+.strip span{flex:1;background:var(--c);color:#fff;border-radius:6px;text-align:center;font-size:12px;font-weight:700;padding:4px 0}
+.dots{display:flex;gap:3px;margin-left:auto}.dots i{width:9px;height:18px;border-radius:3px;background:var(--c);border:1px solid #fff}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 12px;font-size:12px}
+.legend span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:5px}
+#history .line{border-left:5px solid #1f9d62;padding-left:10px}#history b::before{content:'✓ ';color:#1f9d62}
+</style></head><body><main>
+<h1>Childminder pay</h1>
+<p class="mute" id="status" role="status">Loading…</p>
+<form class="card" id="signin" hidden>
+ <h2>Sign in</h2>
+ <div class="set" id="apirow"><label for="api">Script address</label><input id="api" type="url" placeholder="https://script.google.com/…"></div>
+ <div class="set"><label for="code">Family passcode</label><input id="code" type="password" autocomplete="current-password"></div>
+ <div class="set"><span></span><button class="primary">Open</button></div>
+</form>
+<div class="card hero">
+ <h2>💶 To pay</h2>
+ <div class="nav"><label>From week of <input type="date" id="from"></label><label>Weeks <select id="count"></select></label></div>
+ <div id="period"></div>
+ <div class="big" id="due" aria-live="polite"></div>
+ <div class="nav"><button class="primary" id="paybtn">Mark as paid</button><button id="cancel" hidden>Cancel</button></div>
+</div>
+<div class="card"><h2>✅ Paid so far</h2><div id="history"></div><div class="mute" id="paidsum"></div></div>
+<h2>📅 Week details</h2>
+<div class="legend" id="legend"></div>
+<div class="card">
+ <div class="mute" id="range"></div>
+ <div class="total" id="total" aria-live="polite"></div>
+ <div class="mute" id="split"></div>
+ <div class="strip" id="strip" aria-hidden="true"></div>
+</div>
+<div class="card nav">
+ <button id="prev">&larr; Previous</button>
+ <input type="date" id="pick" aria-label="Pick any day in the week">
+ <button id="next">Next &rarr;</button>
+ <button id="now">This week</button>
+</div>
+<div class="card" id="days"></div>
+<div class="card nav"><button id="reset">Reset this week</button><button id="copy">Copy summary</button><span class="mute" id="msg"></span></div>
+<div class="card nav"><button id="share">Copy link for a second phone</button><button id="refresh">Refresh</button><button id="forget">Sign out</button></div>
+<details class="card"><summary>Rates and usual week</summary>
+ <div class="set"><label for="full">Full day (€)</label><input type="number" min="0" id="full"></div>
+ <div class="set"><label for="half">Half day (€)</label><input type="number" min="0" id="half"></div>
+ <div id="usual"></div>
+</details>
+<p class="mute">Public holidays pay the usual day. One falling on a weekend moves to the next working day. Every other day pays at least the half-day rate, including company days and private holidays. Changes and payments are saved in your Google Sheet.</p>
+</main>
+<script>
+const N=['Mon','Tue','Wed','Thu','Fri'];
+let S={full:0,half:0,usual:['F','F','F','F','F'],weeks:{}},P={},period=null,db=null,ready=false,arm=null,api='',code='',pending=0;
+const okApi=u=>/^https:\/\/script\.google\.com\/[\w./-]+\/exec$/.test(u);
+const store={get(k){try{return localStorage.getItem(k)||''}catch(e){return''}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+async function call(body){
+ const r=await fetch(api,{method:'POST',body:JSON.stringify(Object.assign({code},body))});
+ const j=await r.json();if(!j.ok)throw new Error(j.error);return j.data}
+let queue=Promise.resolve();
+function send(body){pending++;queue=queue.then(async()=>{
+  try{const d=await call(body);pending--;if(!pending)apply(d)}
+  catch(e){pending--;fail(e)}})}
+const saveSettings=()=>send({op:'saveSettings',settings:{full:S.full,half:S.half,usual:S.usual,period}});
+function apply(d){
+ S.weeks=d.weeks;P=d.payments;const v=d.settings;S.full=v.full;S.half=v.half;S.usual=v.usual;period=v.period||null;
+ ready=true;arm=null;$('status').textContent='';$('signin').hidden=true;
+ $('full').value=S.full;$('half').value=S.half;$('usual').querySelectorAll('select').forEach((x,i)=>x.value=S.usual[i]);
+ lock();render()}
+function fail(e){
+ ready=false;lock();render();
+ if(e.message==='passcode'){code='';store.set('cm.code','');$('status').textContent='That passcode did not work.';$('signin').hidden=false}
+ else{$('status').textContent=(e instanceof TypeError||e instanceof SyntaxError)?'Could not reach your sheet, so your last change may not be saved. Press Refresh.':e.message+' Press Refresh.'}}
+const load=()=>{if(api&&code){$('status').textContent='Loading…';send({op:'load'})}};
+const TYPES={F:'Worked: full day',H:'Worked: half day',PUB:'Public holiday',CO:'Company day',US:'Our holiday',HER:'Her holiday',X:'Not minding: half pay'};
+const $=id=>document.getElementById(id);
+const D=(y,m,d)=>new Date(y,m,d,12);
+const add=(d,n)=>D(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const monday=d=>add(d,-((d.getDay()+6)%7));
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451);return D(y,Math.floor((h+l-7*m+114)/31)-1,(h+l-7*m+114)%31+1)}
+function special(y){
+ const r={},put=(d,t,n)=>r[iso(d)]=[t,n];
+ const firstMon=m=>{let d=D(y,m,1);while(d.getDay()!==1)d=add(d,1);return d};
+ put(D(y,0,1),'PUB',"New Year's Day");
+ const feb1=D(y,1,1);put(feb1.getDay()===5?feb1:firstMon(1),'PUB',"St Brigid's Day");
+ put(D(y,2,17),'PUB',"St Patrick's Day");
+ put(add(easter(y),-2),'CO','Good Friday');
+ put(add(easter(y),1),'PUB','Easter Monday');
+ put(firstMon(4),'PUB','May bank holiday');put(firstMon(5),'PUB','June bank holiday');put(firstMon(7),'PUB','August bank holiday');
+ let o=D(y,9,31);while(o.getDay()!==1)o=add(o,-1);put(o,'PUB','October bank holiday');
+ put(D(y,11,24),'CO','Christmas Eve');put(D(y,11,25),'PUB','Christmas Day');put(D(y,11,26),'PUB',"St Stephen's Day");
+ /* a public holiday on a weekend moves to the next free working day */
+ Object.keys(r).sort().forEach(k=>{const[t,n]=r[k],[Y,M,Dd]=k.split('-').map(Number);let d=D(Y,M-1,Dd);
+  if(t!=='PUB'||(d.getDay()!==0&&d.getDay()!==6))return;
+  do d=add(d,1);while(d.getDay()===0||d.getDay()===6||(r[iso(d)]||[])[0]==='PUB');
+  put(d,'PUB',n+' (moved)')});
+ return r}
+function pay(t,u){const base=u==='F'?S.full:u==='H'?S.half:0;
+ return t==='F'?S.full:t==='PUB'?Math.max(base,S.half):S.half}
+const eur=n=>'€'+(Number.isInteger(n)?n:n.toFixed(2));
+const fmt=d=>d.toLocaleDateString('en-IE',{day:'numeric',month:'short'});
+let week=monday(new Date()),lines=[];
+const parse=v=>{const[y,m,d]=v.split('-').map(Number);return D(y,m-1,d)};
+function calc(w){const ov=S.weeks[iso(w)]||{};let total=0,worked=0;
+ const days=N.map((n,i)=>{const d=add(w,i),sp=special(d.getFullYear())[iso(d)],u=S.usual[i],t=ov[i]||(sp?sp[0]:(u==='O'?'X':u)),p=pay(t,u);
+  total+=p;if(t==='F'||t==='H')worked+=p;return{n,d,sp,t,p}});
+ return{days,total,worked}}
+const paidIn=k=>Object.entries(P).find(([,v])=>v.weeks.some(x=>x.week===k));
+function defaults(){let w=D(2026,11,21);while(paidIn(iso(w)))w=add(w,7);
+ const n=Math.round((monday(new Date())-w)/6048e5)+1;return{from:iso(w),count:Math.min(8,Math.max(1,n))}}
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+let due=[];
+function renderPay(){
+ const p=period||defaults();$('from').value=p.from;$('count').value=p.count;
+ const box=$('period');box.textContent='';due=[];let sum=0;
+ for(let i=0;i<p.count;i++){const w=add(parse(p.from),7*i),k=iso(w),done=paidIn(k),c=calc(w);
+  const b=el('button','Week of '+fmt(w));b.onclick=()=>{week=w;render();$('range').scrollIntoView({behavior:'smooth'})};
+  const l=el('div',null,'line');const dots=el('span',null,'dots');c.days.forEach(x=>{const d=el('i',null,x.t);d.title=x.n+': '+TYPES[x.t];dots.append(d)});
+  l.append(b,dots,el('span',done?'Already paid, not counted':eur(c.total),done?'mute':'amt'));box.append(l);
+  if(!done){sum+=c.total;due.push({week:k,amount:c.total})}}
+ $('due').textContent=eur(sum);
+ $('paybtn').textContent=arm==='pay'?'Confirm: I paid '+eur(sum):'Mark as paid';
+ $('paybtn').disabled=!ready||!due.length;$('cancel').hidden=!arm;
+ const h=$('history');h.textContent='';let all=0;
+ const list=Object.entries(P).sort((a,b)=>b[1].weeks[0].week.localeCompare(a[1].weeks[0].week));
+ for(const[id,v]of list){all+=v.amount;
+  const info=el('div');info.append(el('b',eur(v.amount)+' on '+fmt(parse(v.paidOn))),el('div','Weeks of '+v.weeks.map(x=>fmt(parse(x.week))).join(', '),'mute'));
+  for(const x of v.weeks){const now=calc(parse(x.week)).total;if(now!==x.amount)info.append(el('div','Week of '+fmt(parse(x.week))+' now works out at '+eur(now)+', paid as '+eur(x.amount),'mute'))}
+  const b=el('button',arm===id?'Confirm remove':'Remove');b.disabled=!ready;
+  b.onclick=()=>{if(arm!==id){arm=id;renderPay();return}arm=null;delete P[id];period=null;send({op:'removePayment',id});saveSettings();render()};
+  const l=el('div',null,'line');l.append(info,b);h.append(l)}
+ if(!list.length)h.append(el('div','Nothing recorded yet.','mute'));
+ $('paidsum').textContent=list.length?'Total recorded: '+eur(all):''}
+function render(){
+ const key=iso(week),box=$('days'),c=calc(week);box.textContent='';lines=[];
+ c.days.forEach(({n,d,sp,t,p},i)=>{
+  const row=el('div',null,'row '+t+(iso(d)===iso(new Date())?' today':'')),lab=el('div');lab.append(el('b',n),' '+fmt(d));if(sp)lab.append(el('div',sp[1],'mute'));
+  const sel=el('select');sel.setAttribute('aria-label',n+' type');sel.disabled=!ready;
+  for(const k in TYPES)sel.add(new Option(TYPES[k],k,false,k===t));
+  sel.onchange=()=>{(S.weeks[key]=S.weeks[key]||{})[i]=sel.value;arm=null;send({op:'saveDay',week:key,day:i,type:sel.value});render();$('days').querySelectorAll('select')[i].focus()};
+  row.append(lab,sel,el('div',eur(p),'amt'));box.append(row);
+  lines.push(n+' '+fmt(d)+': '+TYPES[t]+' '+eur(p))});
+ $('range').textContent='Week of '+fmt(week)+' to '+fmt(add(week,4))+' '+add(week,4).getFullYear()+(paidIn(key)?' (paid)':'');
+ $('total').textContent=eur(c.total);
+ $('split').textContent=eur(c.worked)+' worked + '+eur(c.total-c.worked)+' holiday pay';
+ $('pick').value=key;lines.push('Total: '+eur(c.total));$('msg').textContent='';$('reset').disabled=!ready;
+ $('strip').textContent='';c.days.forEach(x=>$('strip').append(el('span',x.n+' '+eur(x.p),x.t)));
+ renderPay()}
+function settings(){
+ $('full').value=S.full;$('half').value=S.half;
+ ['full','half'].forEach(k=>$(k).onchange=e=>{const v=parseFloat(e.target.value);if(v>=0)S[k]=v;e.target.value=S[k];saveSettings();render()});
+ N.forEach((n,i)=>{const w=document.createElement('div');w.className='set';w.innerHTML='<span>Usual '+n+'</span>';
+  const s=document.createElement('select');s.setAttribute('aria-label','Usual '+n);
+  [['F','Full day'],['H','Half day'],['O','Doesn\'t work']].forEach(([v,l])=>s.add(new Option(l,v,false,S.usual[i]===v)));
+  s.onchange=()=>{S.usual[i]=s.value;saveSettings();render()};w.append(s);$('usual').append(w)})}
+$('prev').onclick=()=>{week=add(week,-7);render()};
+$('next').onclick=()=>{week=add(week,7);render()};
+$('now').onclick=()=>{week=monday(new Date());render()};
+$('pick').onchange=e=>{if(!e.target.value)return;const[y,m,d]=e.target.value.split('-').map(Number);week=monday(D(y,m-1,d));render()};
+$('reset').onclick=()=>{delete S.weeks[iso(week)];send({op:'resetWeek',week:iso(week)});render()};
+$('copy').onclick=()=>{const t=$('range').textContent+'\n'+lines.join('\n');
+ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('msg').textContent='Copied',()=>$('msg').textContent='Copy not available here')};
+for(let i=1;i<=8;i++)$('count').add(new Option(i,i));
+const setPeriod=()=>{if(!$('from').value)return;period={from:iso(monday(parse($('from').value))),count:+$('count').value};arm=null;saveSettings();renderPay()};
+$('from').onchange=setPeriod;$('count').onchange=setPeriod;
+$('cancel').onclick=()=>{arm=null;renderPay()};
+$('paybtn').onclick=()=>{if(arm!=='pay'){arm='pay';renderPay();return}
+ arm=null;const id=due[0].week+'-'+Date.now(),v={paidOn:iso(new Date()),weeks:due,amount:due.reduce((a,x)=>a+x.amount,0)};
+ P[id]=v;period=null;send(Object.assign({op:'addPayment',id},v));saveSettings();render()};
+function lock(){['from','count','full','half'].forEach(i=>$(i).disabled=!ready);$('usual').querySelectorAll('select').forEach(x=>x.disabled=!ready)}
+for(const k in TYPES)$('legend').append(el('span',TYPES[k],k));
+settings();lock();render();
+const fromLink=new URLSearchParams(location.hash.slice(1)).get('api')||'';
+api=okApi(fromLink)?fromLink:store.get('cm.api');
+code=api&&api===store.get('cm.api')?store.get('cm.code'):'';
+$('api').value=api;$('apirow').hidden=!!api;
+$('signin').onsubmit=e=>{e.preventDefault();
+ const u=$('api').value.trim(),c=$('code').value;
+ if(!okApi(u)){$('status').textContent='The script address should start with https://script.google.com and end with /exec.';return}
+ api=u;code=c;$('code').value='';store.set('cm.api',api);store.set('cm.code',code);$('signin').hidden=true;load()};
+$('share').onclick=()=>{const l=location.origin+location.pathname+'#api='+encodeURIComponent(api);
+ (navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(()=>$('status').textContent='Link copied. The passcode is not in it.',()=>$('status').textContent=l)};
+$('refresh').onclick=load;
+$('forget').onclick=()=>{store.set('cm.code','');store.set('cm.api','');location.href=location.pathname};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ready)load()});
+if(code)load();else{$('status').textContent='';$('signin').hidden=false}
+</script></body></html>
